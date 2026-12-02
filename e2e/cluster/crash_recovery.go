@@ -213,6 +213,7 @@ func verifyAdapterAbsent(ctx context.Context, h *helper.Helper, clusterID, adapt
 
 // verifyClusterNotReconciled verifies the cluster Reconciled condition remains False.
 func verifyClusterNotReconciled(ctx context.Context, h *helper.Helper, clusterID string) {
+	// Two sentinel re-send cycles: one may already be underway when the check starts.
 	Consistently(func(g Gomega) {
 		cl, err := h.Client.GetCluster(ctx, clusterID)
 		g.Expect(err).NotTo(HaveOccurred(), "failed to get cluster")
@@ -221,7 +222,7 @@ func verifyClusterNotReconciled(ctx context.Context, h *helper.Helper, clusterID
 		g.Expect(h.HasResourceCondition(cl.Status.Conditions,
 			client.ConditionTypeReconciled, client.ResourceConditionStatusFalse)).To(BeTrue(),
 			"cluster Reconciled condition should remain False while crash-adapter is unavailable")
-	}, h.Cfg.Polling.Interval*3, h.Cfg.Polling.Interval).Should(Succeed())
+	}, 2*h.Cfg.Sentinel.ResendCycle(), h.Cfg.Polling.Interval).Should(Succeed())
 }
 
 // verifyAdapterRecovery verifies the specified adapter has recovered with correct conditions.

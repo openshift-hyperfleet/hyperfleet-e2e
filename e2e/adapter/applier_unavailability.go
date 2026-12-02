@@ -126,6 +126,7 @@ var _ = ginkgo.Describe(
 				}, h.Cfg.Timeouts.Adapter.Processing, h.Cfg.Polling.Interval).Should(Succeed())
 
 				ginkgo.By("verifying the cluster stays unreconciled and nothing reaches the target")
+				// Two sentinel re-send cycles: one may already be underway when the check starts.
 				Consistently(func(g Gomega) {
 					cl, pollErr := h.Poll(ctx, h.Entities.MustGet("Cluster"), "", clusterID)()
 					g.Expect(pollErr).NotTo(HaveOccurred())
@@ -136,7 +137,7 @@ var _ = ginkgo.Describe(
 					_, getErr := h.K8sClient.CoreV1().Namespaces().Get(ctx, remote, metav1.GetOptions{})
 					g.Expect(apierrors.IsNotFound(getErr)).To(BeTrue(),
 						"Namespace %s should not exist while the applier is unavailable, got err=%v", remote, getErr)
-				}, 3*h.Cfg.Polling.Interval, h.Cfg.Polling.Interval).Should(Succeed())
+				}, 2*h.Cfg.Sentinel.ResendCycle(), h.Cfg.Polling.Interval).Should(Succeed())
 
 				ginkgo.By("restoring the applier")
 				Expect(h.ScaleDeploymentBySelector(ctx, ns, applierSelector, applierReplicas)).

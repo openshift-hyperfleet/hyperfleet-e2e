@@ -77,10 +77,32 @@ polling:
   # Lower values = faster feedback, higher API load
   # Higher values = slower feedback, lower API load
   #
+  # Keep it below the shortest Consistently check (3 applier polls, 15s by
+  # default); above it, those checks sample only once.
+  #
   # Format: Duration string
-  # Recommended: 10s for production, 5s for development (faster feedback)
   # Can be overridden by: HYPERFLEET_POLLING_INTERVAL
-  interval: 10s
+  interval: 2s
+
+# ============================================================================
+# Deployed Component Timing
+# ============================================================================
+# Match the deployed stack. Consistently checks run for a number of these polls.
+
+sentinel:
+  # Sentinel chart value config.pollInterval
+  # Can be overridden by: HYPERFLEET_SENTINEL_POLLINTERVAL
+  pollInterval: 5s
+
+  # Re-send delay for an unreconciled resource: not_reconciled_and_debounced
+  # in the sentinel chart's config.messageDecision
+  # Can be overridden by: HYPERFLEET_SENTINEL_RESENDAFTER
+  resendAfter: 10s
+
+applier:
+  # Applier value config.pollInterval in hyperfleet-infra
+  # Can be overridden by: HYPERFLEET_APPLIER_POLLINTERVAL
+  pollInterval: 5s
 
 # ============================================================================
 # Logging Configuration
