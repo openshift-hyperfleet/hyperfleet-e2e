@@ -94,7 +94,22 @@ func writeConfigFile(t *testing.T, content string) string {
 }
 
 func TestComponentPollIntervals(t *testing.T) {
-	cfg := loadConfig(t, shippedConfig, nil)
+	// No config file: the values come from the constants in defaults.go.
+	cfg := loadConfig(t, "", nil)
+	if got := cfg.Polling.Interval; got != 2*time.Second {
+		t.Errorf("built-in polling Interval = %v, want 2s", got)
+	}
+	if got := cfg.Sentinel.PollInterval; got != 5*time.Second {
+		t.Errorf("built-in sentinel PollInterval = %v, want 5s", got)
+	}
+	if got := cfg.Sentinel.ResendAfter; got != 10*time.Second {
+		t.Errorf("built-in sentinel ResendAfter = %v, want 10s", got)
+	}
+	if got := cfg.Applier.PollInterval; got != 5*time.Second {
+		t.Errorf("built-in applier PollInterval = %v, want 5s", got)
+	}
+
+	cfg = loadConfig(t, shippedConfig, nil)
 	if got := cfg.Sentinel.ResendCycle(); got != 15*time.Second {
 		t.Errorf("default sentinel ResendCycle = %v, want 15s", got)
 	}
