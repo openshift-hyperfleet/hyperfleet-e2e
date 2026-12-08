@@ -72,10 +72,10 @@ func EntityDescriptors() []descriptor.EntityDescriptor {
 			// The update, delete and cascade-delete thresholds are raised ahead of
 			// a rebaseline. Since the e2e API requires cl-desire, the remote adapter needs
 			// extra sentinel rounds to see the applier's result: one on update, two on
-			// delete (ConfigMap, then Namespace, then Finalized). Specs poll every 10s, so
-			// readings land on 10s steps: update read 70s on kind, and every reconciled
+			// delete (ConfigMap, then Namespace, then Finalized). Specs polled every 10s
+			// then, so readings landed on 10s steps: update read 70s on kind, and every reconciled
 			// cluster in the 2026-10-14 tier1-nightly took 50.2s from delete to hard-delete.
-			// Recalibrate once Maestro is gone and the perf specs poll finer than 10s.
+			// Recalibrate once Maestro is gone, at the 2s poll interval.
 			Thresholds: descriptor.EntityThresholds{
 				Read: thresholdAPIRead, List: thresholdAPIList,
 				CreateReconciled: 90 * time.Second, // baseline ~60s

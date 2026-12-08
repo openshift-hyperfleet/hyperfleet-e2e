@@ -255,6 +255,8 @@ type Config struct {
 	Identity          IdentityConfig          `yaml:"identity" mapstructure:"identity"`
 	Timeouts          TimeoutsConfig          `yaml:"timeouts" mapstructure:"timeouts"`
 	Polling           PollingConfig           `yaml:"polling" mapstructure:"polling"`
+	Sentinel          SentinelConfig          `yaml:"sentinel" mapstructure:"sentinel"`
+	Applier           ApplierConfig           `yaml:"applier" mapstructure:"applier"`
 }
 
 // HasGateway reports whether requests pass the Envoy and Authorino gateway.
@@ -332,6 +334,25 @@ type TimeoutsConfig struct {
 // AdapterTimeouts contains adapter-related timeouts
 type AdapterTimeouts struct {
 	Processing time.Duration `yaml:"processing" mapstructure:"processing"`
+}
+
+// SentinelConfig mirrors the deployed sentinel's timing.
+type SentinelConfig struct {
+	PollInterval time.Duration `yaml:"pollInterval" mapstructure:"pollInterval"`
+	// ResendAfter is how long the sentinel waits before it re-sends an event for
+	// an unreconciled resource.
+	ResendAfter time.Duration `yaml:"resendAfter" mapstructure:"resendAfter"`
+}
+
+// ResendCycle is the longest time until the sentinel re-sends an event for an
+// unreconciled resource.
+func (s SentinelConfig) ResendCycle() time.Duration {
+	return s.ResendAfter + s.PollInterval
+}
+
+// ApplierConfig mirrors the deployed applier's timing.
+type ApplierConfig struct {
+	PollInterval time.Duration `yaml:"pollInterval" mapstructure:"pollInterval"`
 }
 
 // PollingConfig contains polling configuration
@@ -452,6 +473,15 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Polling.Interval == 0 {
 		c.Polling.Interval = DefaultPollInterval
+	}
+	if c.Sentinel.PollInterval == 0 {
+		c.Sentinel.PollInterval = DefaultSentinelPollInterval
+	}
+	if c.Sentinel.ResendAfter == 0 {
+		c.Sentinel.ResendAfter = DefaultSentinelResendAfter
+	}
+	if c.Applier.PollInterval == 0 {
+		c.Applier.PollInterval = DefaultApplierPollInterval
 	}
 
 	// Apply log defaults
@@ -649,6 +679,24 @@ func (c *Config) Validate() error {
 			c.Polling.Interval,
 		)
 	}
+	if c.Sentinel.PollInterval <= 0 {
+		return fmt.Errorf(
+			"configuration validation failed: sentinel.pollInterval must be a positive duration, got %v",
+			c.Sentinel.PollInterval,
+		)
+	}
+	if c.Sentinel.ResendAfter <= 0 {
+		return fmt.Errorf(
+			"configuration validation failed: sentinel.resendAfter must be a positive duration, got %v",
+			c.Sentinel.ResendAfter,
+		)
+	}
+	if c.Applier.PollInterval <= 0 {
+		return fmt.Errorf(
+			"configuration validation failed: applier.pollInterval must be a positive duration, got %v",
+			c.Applier.PollInterval,
+		)
+	}
 
 	// Load validated the per-kind adapters and timeouts when it built Entities.
 
@@ -704,6 +752,9 @@ func (c *Config) Display() {
 		"run_id", c.RunID,
 		"timeout_adapter_processing", c.Timeouts.Adapter.Processing,
 		"polling_interval", c.Polling.Interval,
+		"sentinel_poll_interval", c.Sentinel.PollInterval,
+		"sentinel_resend_after", c.Sentinel.ResendAfter,
+		"applier_poll_interval", c.Applier.PollInterval,
 		"log_level", c.Log.Level,
 		"log_format", c.Log.Format,
 		"log_output", c.Log.Output,

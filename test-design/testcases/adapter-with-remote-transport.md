@@ -66,7 +66,7 @@ This test validates the create path end to end. Creating a cluster makes `cl-des
 | **Automation** | Automated |
 | **Version** | MVP |
 | **Created** | 2026-10-02 |
-| **Updated** | 2026-10-13 |
+| **Updated** | 2026-12-01 |
 
 ---
 
@@ -128,7 +128,7 @@ kubectl get configmap cluster-config -n ${CLUSTER_ID}-remote -o jsonpath='{.meta
 **Action:**
 ```bash
 kubectl get configmap cluster-config -n ${CLUSTER_ID}-remote -o jsonpath='{.metadata.resourceVersion}{"\n"}'
-# repeat for 3 polling intervals (30s at the default 10s)
+# repeat across three applier passes (the applier runs a pass every 5s)
 ```
 
 **Expected Result:**
@@ -152,7 +152,7 @@ This test validates delete past finalizers. A finalizer on the remote ConfigMap 
 | **Automation** | Automated |
 | **Version** | MVP |
 | **Created** | 2026-10-02 |
-| **Updated** | 2026-10-13 |
+| **Updated** | 2026-12-01 |
 
 ---
 
@@ -193,13 +193,15 @@ kubectl get configmap cluster-config -n ${CLUSTER_ID}-remote -o jsonpath='{.meta
 **Expected Result:**
 - `deletionTimestamp` is set within `timeouts.adapter.processing`: the applier issued the delete
 
-#### Step 4: Verify the delete is held for 3 polling intervals
+#### Step 4: Verify the delete stays held through the next adapter run
 **Action:**
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' ${API_URL}/api/hyperfleet/v1/clusters/${CLUSTER_ID}
 kubectl get namespace ${CLUSTER_ID}-remote -o jsonpath='{.metadata.deletionTimestamp}{"\n"}'
 curl -s ${API_URL}/api/hyperfleet/v1/clusters/${CLUSTER_ID}/statuses \
   | jq --arg a "${ADAPTER_NAME}" '.items[] | select(.adapter == $a) | .conditions[] | select(.type == "Finalized")'
+# repeat for 30s after Step 3, long enough for at least one more adapter run
+# (the sentinel polls every 5s and re-sends an event for an unreconciled cluster after 10s)
 ```
 
 **Expected Result:**
@@ -248,7 +250,7 @@ The spec is `Serial` and `Disruptive`: scaling down the shared applier blocks re
 | **Automation** | Automated |
 | **Version** | MVP |
 | **Created** | 2026-10-13 |
-| **Updated** | 2026-10-13 |
+| **Updated** | 2026-12-01 |
 
 ---
 
@@ -291,12 +293,14 @@ curl -s ${API_URL}/api/hyperfleet/v1/clusters/${CLUSTER_ID}/statuses \
 - `Health` is `True`: the adapter ran, only delivery is missing
 - `Applied` is not `True`
 
-#### Step 4: Verify the cluster stays unreconciled for 3 polling intervals
+#### Step 4: Verify the cluster stays unreconciled through the next adapter run
 **Action:**
 ```bash
 curl -s ${API_URL}/api/hyperfleet/v1/clusters/${CLUSTER_ID} \
   | jq '.status.conditions[] | select(.type == "Reconciled")'
 kubectl get namespace ${CLUSTER_ID}-remote
+# repeat for 30s after Step 3, long enough for at least one more adapter run while the applier is down
+# (the sentinel polls every 5s and re-sends an event for an unreconciled cluster after 10s)
 ```
 
 **Expected Result:**

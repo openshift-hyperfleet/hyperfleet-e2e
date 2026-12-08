@@ -49,7 +49,17 @@ const (
 	DefaultAdapterProcessingTimeout = 5 * time.Minute
 
 	// DefaultPollInterval is the default interval for polling operations
-	DefaultPollInterval = 10 * time.Second
+	DefaultPollInterval = 2 * time.Second
+
+	// DefaultSentinelPollInterval matches the sentinel chart's pollInterval.
+	DefaultSentinelPollInterval = 5 * time.Second
+
+	// DefaultSentinelResendAfter matches not_reconciled_and_debounced in the
+	// sentinel chart's messageDecision.
+	DefaultSentinelResendAfter = 10 * time.Second
+
+	// DefaultApplierPollInterval matches the applier's pollInterval in hyperfleet-infra.
+	DefaultApplierPollInterval = 5 * time.Second
 
 	// DefaultLogLevel is the default log level
 	DefaultLogLevel = LogLevelInfo

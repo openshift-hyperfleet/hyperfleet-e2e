@@ -64,7 +64,7 @@ Eventually(h.Poll(ctx, h.Entities.MustGet("Cluster"), "", clusterID), h.Entities
 ```
 
 - For a one-off compound check, use `Eventually(func(g Gomega) { g.Expect(...) }).Should(Succeed())`. Inside the closure, call `g.Expect`, not bare `Expect`.
-- Take per-kind timeouts from the descriptor (`h.Entities.MustGet(kind).Timeouts.Reconciled`, `.Deleted`), and `h.Cfg.Timeouts.Adapter.Processing` and `h.Cfg.Polling.Interval` from config. Never hardcode durations.
+- Take per-kind timeouts from the descriptor (`h.Entities.MustGet(kind).Timeouts.Reconciled`, `.Deleted`), and `h.Cfg.Timeouts.Adapter.Processing` and `h.Cfg.Polling.Interval` from config. Run a `Consistently` check for a number of `h.Cfg.Sentinel.ResendCycle()` or `h.Cfg.Applier.PollInterval`. Never hardcode durations.
 - Mark major steps with `ginkgo.By()`, but never inside an `Eventually` closure.
 
 ### Cleanup

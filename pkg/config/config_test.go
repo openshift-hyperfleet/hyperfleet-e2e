@@ -93,6 +93,43 @@ func writeConfigFile(t *testing.T, content string) string {
 	return path
 }
 
+func TestComponentPollIntervals(t *testing.T) {
+	// No config file: the values come from the constants in defaults.go.
+	cfg := loadConfig(t, "", nil)
+	if got := cfg.Polling.Interval; got != 2*time.Second {
+		t.Errorf("built-in polling Interval = %v, want 2s", got)
+	}
+	if got := cfg.Sentinel.PollInterval; got != 5*time.Second {
+		t.Errorf("built-in sentinel PollInterval = %v, want 5s", got)
+	}
+	if got := cfg.Sentinel.ResendAfter; got != 10*time.Second {
+		t.Errorf("built-in sentinel ResendAfter = %v, want 10s", got)
+	}
+	if got := cfg.Applier.PollInterval; got != 5*time.Second {
+		t.Errorf("built-in applier PollInterval = %v, want 5s", got)
+	}
+
+	cfg = loadConfig(t, shippedConfig, nil)
+	if got := cfg.Sentinel.ResendCycle(); got != 15*time.Second {
+		t.Errorf("default sentinel ResendCycle = %v, want 15s", got)
+	}
+	if got := cfg.Applier.PollInterval; got != config.DefaultApplierPollInterval {
+		t.Errorf("default applier PollInterval = %v, want %v", got, config.DefaultApplierPollInterval)
+	}
+
+	cfg = loadConfig(t, shippedConfig, map[string]string{
+		"HYPERFLEET_SENTINEL_POLLINTERVAL": "2s",
+		"HYPERFLEET_SENTINEL_RESENDAFTER":  "20s",
+		"HYPERFLEET_APPLIER_POLLINTERVAL":  "7s",
+	})
+	if got := cfg.Sentinel.ResendCycle(); got != 22*time.Second {
+		t.Errorf("sentinel ResendCycle with env overrides = %v, want 22s", got)
+	}
+	if got := cfg.Applier.PollInterval; got != 7*time.Second {
+		t.Errorf("applier PollInterval with env override = %v, want 7s", got)
+	}
+}
+
 func TestDesireAdapterKey(t *testing.T) {
 	tests := []struct {
 		name       string
